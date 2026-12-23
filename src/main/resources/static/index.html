@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taller 2 - Gestión</title>
+    <style>
+        :root {
+            --bg: #f6f8fb;
+            --card: #ffffff;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --border: #e5e7eb;
+            --code: #f3f4f6;
+            --ok: #166534;
+            --ok-bg: #dcfce7;
+            --err: #991b1b;
+            --err-bg: #fee2e2;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+        .container { max-width: 1200px; margin: 32px auto; padding: 0 20px; }
+        header { margin-bottom: 24px; }
+        h1 { margin: 0 0 6px; font-size: 2rem; }
+        p.lead { margin: 0; color: var(--muted); }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px;
+        }
+        .card h2 { margin: 0 0 4px; font-size: 1.2rem; }
+        .card p { margin: 0 0 14px; color: var(--muted); font-size: 0.92rem; }
+        label { display: block; font-size: 0.9rem; margin: 10px 0 4px; font-weight: 600; }
+        input, select, textarea {
+            width: 100%;
+            padding: 9px 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font: inherit;
+            font-size: 0.95rem;
+            background: #fff;
+        }
+        textarea { resize: vertical; min-height: 70px; }
+        button {
+            margin-top: 14px;
+            background: var(--accent);
+            color: #fff;
+            border: 0;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font: inherit;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+        button:hover { background: var(--accent-hover); }
+        button.secondary {
+            background: #fff;
+            color: var(--text);
+            border: 1px solid var(--border);
+            margin-top: 0;
+        }
+        .msg { margin-top: 10px; padding: 9px 10px; border-radius: 6px; font-size: 0.9rem; display: none; }
+        .msg.ok { display: block; color: var(--ok); background: var(--ok-bg); }
+        .msg.err { display: block; color: var(--err); background: var(--err-bg); }
+        .section-title { margin: 30px 0 10px; font-size: 1.25rem; display: flex; align-items: center; gap: 12px; }
+        .section-title span { color: var(--muted); font-size: 0.9rem; font-weight: normal; }
+        .list-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 14px; }
+        .list-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+        .list-card h3 { margin: 0 0 8px; font-size: 1rem; }
+        .list-card ul { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow: auto; }
+        .list-card li { padding: 7px 0; border-top: 1px solid var(--border); font-size: 0.88rem; }
+        .list-card li:first-child { border-top: 0; padding-top: 0; }
+        .muted { color: var(--muted); }
+        .id-badge {
+            display: inline-block;
+            background: var(--code);
+            color: var(--accent);
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            font-size: 0.8rem;
+            padding: 1px 6px;
+            border-radius: 4px;
+            margin-right: 4px;
+        }
+        .toolbar { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
+        footer { margin-top: 28px; color: var(--muted); font-size: 0.88rem; }
+        code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Taller 2</h1>
+            <p class="lead">Registra empresas, proyectos, empleados y presupuestos en la base de datos.</p>
+        </header>
+
+        <div class="grid">
+            <section class="card">
+                <h2>Nueva empresa</h2>
+                <p>Se guarda en la tabla <code>empresas</code>.</p>
+                <form id="form-empresa">
+                    <label for="emp-nombre">Nombre</label>
+                    <input id="emp-nombre" required maxlength="120" placeholder="Ej. Tech Solutions">
+                    <label for="emp-ruc">RUC</label>
+                    <input id="emp-ruc" required maxlength="30" placeholder="Ej. 1790012345001">
+                    <label for="emp-direccion">Dirección</label>
+                    <input id="emp-direccion" maxlength="200" placeholder="Ej. Av. Principal 123">
+                    <button type="submit">Guardar empresa</button>
+                    <div id="msg-empresa" class="msg"></div>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2>Nuevo proyecto</h2>
+                <p>Se guarda en <code>proyectos</code> (requiere una empresa).</p>
+                <form id="form-proyecto">
+                    <label for="pro-nombre">Nombre</label>
+                    <input id="pro-nombre" required maxlength="150" placeholder="Ej. Sistema de ventas">
+                    <label for="pro-descripcion">Descripción</label>
+                    <textarea id="pro-descripcion" maxlength="500" placeholder="Breve descripción del proyecto"></textarea>
+                    <label for="pro-inicio">Fecha inicio</label>
+                    <input id="pro-inicio" type="date">
+                    <label for="pro-fin">Fecha fin</label>
+                    <input id="pro-fin" type="date">
+                    <label for="pro-empresa">Empresa</label>
+                    <select id="pro-empresa" required>
+                        <option value="">-- Selecciona una empresa --</option>
+                    </select>
+                    <button type="submit">Guardar proyecto</button>
+                    <div id="msg-proyecto" class="msg"></div>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2>Nuevo empleado</h2>
+                <p>Se guarda en la tabla <code>empleados</code>.</p>
+                <form id="form-empleado">
+                    <label for="empd-nombre">Nombre</label>
+                    <input id="empd-nombre" required maxlength="120" placeholder="Ej. Ana Pérez">
+                    <label for="empd-correo">Correo</label>
+                    <input id="empd-correo" type="email" required maxlength="120" placeholder="Ej. ana@correo.com">
+                    <label for="empd-cargo">Cargo</label>
+                    <input id="empd-cargo" required maxlength="80" placeholder="Ej. Desarrolladora">
+                    <button type="submit">Guardar empleado</button>
+                    <div id="msg-empleado" class="msg"></div>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2>Nuevo presupuesto</h2>
+                <p>Se guarda en <code>presupuestos</code> (un proyecto solo puede tener uno).</p>
+                <form id="form-presupuesto">
+                    <label for="pre-monto">Monto</label>
+                    <input id="pre-monto" type="number" step="0.01" min="0" required placeholder="Ej. 15000.00">
+                    <label for="pre-moneda">Moneda</label>
+                    <input id="pre-moneda" required maxlength="10" placeholder="Ej. USD" value="USD">
+                    <label for="pre-fecha">Fecha de aprobación</label>
+                    <input id="pre-fecha" type="date">
+                    <label for="pre-estado">Estado</label>
+                    <select id="pre-estado">
+                        <option value="PENDIENTE">Pendiente</option>
+                        <option value="APROBADO">Aprobado</option>
+                        <option value="RECHAZADO">Rechazado</option>
+                    </select>
+                    <label for="pre-proyecto">Proyecto</label>
+                    <select id="pre-proyecto" required>
+                        <option value="">-- Selecciona un proyecto --</option>
+                    </select>
+                    <button type="submit">Guardar presupuesto</button>
+                    <div id="msg-presupuesto" class="msg"></div>
+                </form>
+            </section>
+        </div>
+
+        <h2 class="section-title">Datos registrados <span id="estado-carga" class="muted"></span></h2>
+        <div class="toolbar">
+            <button type="button" class="secondary" id="btn-refrescar">Actualizar listas</button>
+        </div>
+
+        <div class="list-grid">
+            <div class="list-card">
+                <h3>Empresas</h3>
+                <ul id="lista-empresas"><li class="muted">Cargando...</li></ul>
+            </div>
+            <div class="list-card">
+                <h3>Proyectos</h3>
+                <ul id="lista-proyectos"><li class="muted">Cargando...</li></ul>
+            </div>
+            <div class="list-card">
+                <h3>Empleados</h3>
+                <ul id="lista-empleados"><li class="muted">Cargando...</li></ul>
+            </div>
+            <div class="list-card">
+                <h3>Presupuestos</h3>
+                <ul id="lista-presupuestos"><li class="muted">Cargando...</li></ul>
+            </div>
+        </div>
+
+        <footer>
+            API REST disponible en <code>/api/empresas</code>, <code>/api/proyectos</code>, <code>/api/empleados</code> y <code>/api/presupuestos</code>.
+        </footer>
+    </div>
+
+    <script>
+        const API = {
+            empresas: '/api/empresas',
+            proyectos: '/api/proyectos',
+            empleados: '/api/empleados',
+            presupuestos: '/api/presupuestos'
+        };
+
+        function showMsg(id, text, ok) {
+            const el = document.getElementById(id);
+            el.className = 'msg ' + (ok ? 'ok' : 'err');
+            el.textContent = text;
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        async function readBody(res) {
+            const ct = res.headers.get('content-type') || '';
+            if (ct.includes('application/json')) return await res.json();
+            return await res.text();
+        }
+
+        async function apiPost(url, body) {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            const data = await readBody(res);
+            if (!res.ok) {
+                const msg = typeof data === 'string' ? data : (data.message || JSON.stringify(data));
+                throw new Error(msg || ('Error HTTP ' + res.status));
+            }
+            return data;
+        }
+
+        async function cargarEmpresas() {
+            const res = await fetch(API.empresas);
+            const empresas = await res.json();
+            const lista = document.getElementById('lista-empresas');
+            const sel = document.getElementById('pro-empresa');
+            if (!empresas.length) {
+                lista.innerHTML = '<li class="muted">Sin registros</li>';
+            } else {
+                lista.innerHTML = empresas.map(e =>
+                    `<li><span class="id-badge">#${e.id}</span><strong>${escapeHtml(e.nombre)}</strong><br><span class="muted">RUC: ${escapeHtml(e.ruc)}${e.direccion ? ' · ' + escapeHtml(e.direccion) : ''}</span></li>`
+                ).join('');
+            }
+            const current = sel.value;
+            sel.innerHTML = '<option value="">-- Selecciona una empresa --</option>' +
+                empresas.map(e => `<option value="${e.id}">#${e.id} - ${escapeHtml(e.nombre)}</option>`).join('');
+            sel.value = current;
+            return empresas;
+        }
+
+        async function cargarProyectos() {
+            const res = await fetch(API.proyectos);
+            const proyectos = await res.json();
+            const lista = document.getElementById('lista-proyectos');
+            const sel = document.getElementById('pre-proyecto');
+            if (!proyectos.length) {
+                lista.innerHTML = '<li class="muted">Sin registros</li>';
+            } else {
+                lista.innerHTML = proyectos.map(p => {
+                    const empresa = p.empresa ? escapeHtml(p.empresa.nombre) : 'Sin empresa';
+                    const fechas = [p.fechaInicio, p.fechaFin].filter(Boolean).join(' → ');
+                    return `<li><span class="id-badge">#${p.id}</span><strong>${escapeHtml(p.nombre)}</strong><br><span class="muted">${empresa}${fechas ? ' · ' + escapeHtml(fechas) : ''}</span></li>`;
+                }).join('');
+            }
+            const current = sel.value;
+            sel.innerHTML = '<option value="">-- Selecciona un proyecto --</option>' +
+                proyectos.map(p => `<option value="${p.id}">#${p.id} - ${escapeHtml(p.nombre)}</option>`).join('');
+            sel.value = current;
+            return proyectos;
+        }
+
+        async function cargarEmpleados() {
+            const res = await fetch(API.empleados);
+            const empleados = await res.json();
+            const lista = document.getElementById('lista-empleados');
+            if (!empleados.length) {
+                lista.innerHTML = '<li class="muted">Sin registros</li>';
+            } else {
+                lista.innerHTML = empleados.map(e =>
+                    `<li><span class="id-badge">#${e.id}</span><strong>${escapeHtml(e.nombre)}</strong><br><span class="muted">${escapeHtml(e.cargo)} · ${escapeHtml(e.correo)}</span></li>`
+                ).join('');
+            }
+            return empleados;
+        }
+
+        async function cargarPresupuestos() {
+            const res = await fetch(API.presupuestos);
+            const presupuestos = await res.json();
+            const lista = document.getElementById('lista-presupuestos');
+            if (!presupuestos.length) {
+                lista.innerHTML = '<li class="muted">Sin registros</li>';
+            } else {
+                lista.innerHTML = presupuestos.map(p => {
+                    const proyecto = p.proyecto ? escapeHtml(p.proyecto.nombre) : 'Sin proyecto';
+                    return `<li><span class="id-badge">#${p.id}</span><strong>${escapeHtml(p.monto)} ${escapeHtml(p.moneda || '')}</strong><br><span class="muted">${proyecto} · ${escapeHtml(p.estado || 'N/A')}</span></li>`;
+                }).join('');
+            }
+            return presupuestos;
+        }
+
+        async function recargarTodo() {
+            const estado = document.getElementById('estado-carga');
+            estado.textContent = 'Actualizando...';
+            try {
+                await Promise.all([cargarEmpresas(), cargarProyectos(), cargarEmpleados(), cargarPresupuestos()]);
+                estado.textContent = 'Actualizado ' + new Date().toLocaleTimeString();
+            } catch (e) {
+                estado.textContent = 'Error al cargar datos';
+                console.error(e);
+            }
+        }
+
+        document.getElementById('btn-refrescar').addEventListener('click', recargarTodo);
+
+        document.getElementById('form-empresa').addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            try {
+                await apiPost(API.empresas, {
+                    nombre: document.getElementById('emp-nombre').value.trim(),
+                    ruc: document.getElementById('emp-ruc').value.trim(),
+                    direccion: document.getElementById('emp-direccion').value.trim()
+                });
+                showMsg('msg-empresa', 'Empresa guardada correctamente.', true);
+                ev.target.reset();
+                await recargarTodo();
+            } catch (e) {
+                showMsg('msg-empresa', e.message, false);
+            }
+        });
+
+        document.getElementById('form-proyecto').addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            try {
+                await apiPost(API.proyectos, {
+                    nombre: document.getElementById('pro-nombre').value.trim(),
+                    descripcion: document.getElementById('pro-descripcion').value.trim(),
+                    fechaInicio: document.getElementById('pro-inicio').value || null,
+                    fechaFin: document.getElementById('pro-fin').value || null,
+                    empresa: { id: Number(document.getElementById('pro-empresa').value) }
+                });
+                showMsg('msg-proyecto', 'Proyecto guardado correctamente.', true);
+                ev.target.reset();
+                await recargarTodo();
+            } catch (e) {
+                showMsg('msg-proyecto', e.message, false);
+            }
+        });
+
+        document.getElementById('form-empleado').addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            try {
+                await apiPost(API.empleados, {
+                    nombre: document.getElementById('empd-nombre').value.trim(),
+                    correo: document.getElementById('empd-correo').value.trim(),
+                    cargo: document.getElementById('empd-cargo').value.trim()
+                });
+                showMsg('msg-empleado', 'Empleado guardado correctamente.', true);
+                ev.target.reset();
+                await recargarTodo();
+            } catch (e) {
+                showMsg('msg-empleado', e.message, false);
+            }
+        });
+
+        document.getElementById('form-presupuesto').addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            try {
+                await apiPost(API.presupuestos, {
+                    monto: document.getElementById('pre-monto').value,
+                    moneda: document.getElementById('pre-moneda').value.trim(),
+                    fechaAprobacion: document.getElementById('pre-fecha').value || null,
+                    estado: document.getElementById('pre-estado').value,
+                    proyecto: { id: Number(document.getElementById('pre-proyecto').value) }
+                });
+                showMsg('msg-presupuesto', 'Presupuesto guardado correctamente.', true);
+                ev.target.reset();
+                document.getElementById('pre-moneda').value = 'USD';
+                await recargarTodo();
+            } catch (e) {
+                showMsg('msg-presupuesto', e.message, false);
+            }
+        });
+
+        recargarTodo();
+    </script>
+</body>
+</html>
